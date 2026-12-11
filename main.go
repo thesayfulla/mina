@@ -33,6 +33,26 @@ func run() {
 
 func child() {
 	fmt.Printf("running %v as PID %d\n", os.Args[2:], os.Getpid())
+	
+	must(syscall.Sethostname([]byte("container")))
+
+	// resource limits for container
+	must(syscall.Setrlimit(syscall.RLIMIT_AS, &syscall.Rlimit{
+		Cur: 128 * 1024 * 1024, // 128 MB memory
+		Max: 128 * 1024 * 1024,
+	}))
+
+	// process/threads for container
+	must(syscall.Setrlimit(syscall.RLIMIT_NPROC, &syscall.Rlimit{
+		Cur: 64,
+		Max: 64,
+	}))
+
+	// cpu time
+	must(syscall.Setrlimit(syscall.RLIMIT_CPU, &syscall.Rlimit{
+		Cur: 10, // 10 seconds CPU time
+		Max: 10,
+	}))
 
 	cmd := exec.Command(os.Args[2], os.Args[3:]...)
 	cmd.Stdin = os.Stdin
